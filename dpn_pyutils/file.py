@@ -1,8 +1,9 @@
 import csv
 import decimal
 import re
+from codecs import BOM_UTF8
 from datetime import date, datetime
-from io import StringIO
+from io import StringIO, TextIOWrapper
 from pathlib import Path
 from typing import Any, Iterable, List
 
@@ -128,14 +129,19 @@ def read_file_csv(csv_file_path: Path, delimiter: str = ",", quote_char: str = '
         List: A list containing the rows of the CSV file.
     """
 
-    file_contents = read_file_text(csv_file_path)
-    csv_fp = StringIO(file_contents)
-    csv_contents = []
-    reader = csv.reader(csv_fp, delimiter=delimiter, quotechar=quote_char)
-    for row in reader:
-        csv_contents.append(row)
-
-    return csv_contents
+    try:
+        with csv_file_path.open("rb") as source:
+            # Keep the default text encoding for files without a UTF-8 signature.
+            encoding = "utf-8-sig" if source.peek().startswith(BOM_UTF8) else None
+            with TextIOWrapper(source, encoding=encoding) as csv_fp:
+                return list(csv.reader(csv_fp, delimiter=delimiter, quotechar=quote_char))
+    except FileNotFoundError:
+        raise
+    except OSError as e:
+        raise FileOpenError(
+            csv_file_path,
+            "Error while trying to read file '{}' as text".format(csv_file_path.absolute()),
+        ) from e
 
 
 def __try_read_file(file_path: Path, use_binary_read=False) -> bytes:
