@@ -110,6 +110,13 @@ class TestFileComprehensive(unittest.TestCase):
         result = read_file_toml(test_file)
         self.assertEqual(result, {"section": {"key": "value"}})
 
+    def test_read_file_csv_utf8_bom(self):
+        """Read a quoted header after a UTF-8 byte order mark."""
+        test_file = self.temp_path / "test.csv"
+        test_file.write_text('"Date",Price\n2024-01-01,10\n', encoding="utf-8-sig")
+
+        self.assertEqual(read_file_csv(test_file), [["Date", "Price"], ["2024-01-01", "10"]])
+
     def test_read_file_csv_custom_delimiter(self):
         """Test read_file_csv with custom delimiter and quote char."""
         test_file = self.temp_path / "test.csv"
